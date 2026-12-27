@@ -465,7 +465,7 @@
     if (t > 0.8) tx('Pasted', x + 577, -90, 12.5, '#b8420f', 650);
   }
   function bridge(x) {
-    R(x - 10, 4, 400, 300, '#2c5a70');
+    R(x - 10, -4, 400, 500, '#2c5a70');
     for (let i = 0; i < 7; i++) R(x + 10 + ((i * 71 + T * 9) % 340), 22 + (i % 3) * 14, 44, 3, '#7fb0c0');
     c.strokeStyle = '#f4f6f2';
     c.lineWidth = 10;
@@ -688,17 +688,25 @@
     lights.push([x, 0, 0, 0, 'sign']);
   }
   function auto() {
-    const y = road(x),
+    // stand on both wheels, so the auto follows the bridge
+    const back = road(x + 20),
+      front = road(x + 116),
+      y = (back + front) / 2,
+      up = 11 * cl(-y / 12) * (x > BR - 130 && x < BR + 380 ? 1 : 0),
       fly = cl(-y / 120) * (x > 4700 && x < 7500 ? 1 : 0),
-      sl = Math.atan((road(x + 8) - road(x - 8)) / 16) * 0.6,
+      sl = Math.atan((front - back) / 96) * (x < LAND + 400 ? 0.6 : 1),
       b = calm ? 0 : Math.sin(T * (fly > 0.3 ? 2 : 15)) * (fly > 0.3 ? 7 : cl(Math.abs(tgt - x) / 20) * 1.2);
     if (fly < 0.6) {
       c.globalAlpha = 0.25 * (1 - fly);
-      E(x + 66, road(x) + 5, 82, 8, '#000');
+      c.save();
+      c.translate(x + 66, y - up + 5);
+      c.rotate(sl);
+      E(0, 0, 82, 8, '#000');
+      c.restore();
       c.globalAlpha = 1;
     }
     c.save();
-    c.translate(x + 66, y + b - hop);
+    c.translate(x + 66, y - up + b - hop);
     c.rotate(sl);
     c.translate(-66, 0);
     const G = '#17935a',
@@ -1072,7 +1080,12 @@
     }
     if (!still) auto();
     c.restore();
-    // foreground
+    // foreground, kept off the river
+    c.save();
+    c.beginPath();
+    c.rect(-60, -650, BR - 10 - cam + 60, 1400);
+    c.rect(BR + 390 - cam, -650, 20000, 1400);
+    c.clip();
     bg(1.3, (o) => {
       for (let i = 0; i < 56; i++) {
         const X = i * 290 + rnd(i) * 120;
@@ -1084,6 +1097,7 @@
           P(k, X + j * 13 - 26, 170, X + j * 17 - 38, 92 + Math.abs(j - 2) * 14, X + j * 13 - 14, 170);
       }
     });
+    c.restore();
     const rn = ss(7050, 7500, x) * (1 - ss(8500, 8850, x));
     if (rn > 0) {
       c.globalAlpha = rn * 0.5;
@@ -1103,8 +1117,21 @@
   const cards = [...document.querySelectorAll('.card')];
   let shown = cards[0];
   const pos = () => {
-    const m = trip.offsetHeight - innerHeight;
+    const m = trip.offsetHeight - H;
     tgt = cl(scrollY / m) * END;
+  };
+  // phones show a strip of page behind the clock and the address bar, so colour it to match the scene
+  const root = document.documentElement;
+  let strip = '';
+  const edges = () => {
+    const top = near && scrollY < trip.offsetHeight - 40 ? sky(x)[0] : '#fff';
+    if (top === strip) return;
+    strip = top;
+    root.style.background = top;
+    document.querySelector('meta[name=theme-color]').content = top;
+    const N = ss(9500, 10250, x),
+      g = x < SEA ? '#b9713f' : x < LAND ? '#3c6172' : x < BR - 60 ? '#56785c' : x < BR + 380 ? '#2c5a70' : '#4c5a68';
+    trip.style.background = blend(g, '#0a1240', N * 0.46);
   };
   const card = () => {
     const n = cards.find((k) => Math.abs(x - k.dataset.x) < k.dataset.r) || null;
@@ -1124,6 +1151,7 @@
     draw();
   };
   let last = 0,
+    frame = 0,
     vis = true,
     near = true;
   new IntersectionObserver((e) => {
@@ -1132,6 +1160,7 @@
       x = tgt;
       card();
     }
+    edges();
   }).observe(cv);
   function loop(n) {
     requestAnimationFrame(loop);
@@ -1145,22 +1174,25 @@
     card();
     if (!calm && x > 2900 && x < 4300) for (let i = 0; i < 3; i++) pstep(dt / 3);
     if (hop > 0) hop = Math.max(0, hop - dt * 140);
+    if (++frame % 12 == 0) edges();
     draw();
   }
   for (let i = 0; i < 260; i++) pstep(1 / 90);
   addEventListener('scroll', pos, { passive: true });
   addEventListener('resize', () => {
+    if (cv.clientWidth !== W || cv.clientHeight !== H) size();
     pos();
-    size();
   });
   cv.onclick = () => {
     hop = 42;
   };
   document.addEventListener('visibilitychange', () => (vis = !document.hidden));
+  size();
   pos();
   x = tgt;
   card();
-  size();
+  draw();
+  edges();
   document.fonts.ready.then(draw);
   requestAnimationFrame(loop);
   // the still pictures next to each project: the same street, drawn once
