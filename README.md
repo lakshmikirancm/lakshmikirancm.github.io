@@ -1,14 +1,11 @@
 # lakshmikirancm.github.io
 
-My portfolio site. One static page built with Astro. The moving street is drawn on a plain canvas, without any libraries.
+My portfolio site. It opens with a drive from Mandya to Dublin that moves as you scroll. The road is drawn on a plain canvas, without any libraries or image files.
 
-```
-npm install
-npm run dev
-```
+There is nothing to install or build. Open `site/index.html` in a browser.
 
-- `src/pages/index.astro`: the page and project text
-- `src/data/site.ts`: jobs, papers, tools and links
-- `src/scripts/street.ts`: the street
+- `site/index.html`: all the text
+- `site/drive.js`: the road, the buildings and the project pictures
+- `site/site.css`: the layout
 
-Pushing to `main` publishes it. The typeface is Hanken Grotesk, and its licence is in `public/fonts`.
+Pushing to `main` publishes it. The typeface is Onest, and its licence is in `site/fonts`.
