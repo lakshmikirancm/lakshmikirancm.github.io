@@ -2,7 +2,7 @@
 
 export type Stop = { at: number; reach: number; where: string; title: string; text?: string };
 export type Picture = { at: number; mid: number; close?: number; tall: number };
-export type Project = { name: string; picture: Picture; alt: string; text: string[]; link?: { href: string; label: string } };
+export type Project = { name: string; picture: Picture; alt: string; text: string[]; links?: { href: string; label: string }[] };
 export type Job = { when: string; place: string; role: string; text: string };
 export type Paper = { title: string; where: string };
 export type Tool = { kind: string; list: string };
@@ -80,10 +80,20 @@ export const projects: Project[] = [
       "close": 9457,
       "tall": 330
     },
-    "alt": "A Dublin street with orange boxes naming a person ahead, a bicycle on the right and a bus stop far right",
+    "alt": "A Dublin street beside a bus stop, with orange boxes naming a person ahead and a bicycle on the right",
     "text": [
       "An app that helps visually impaired people get around. It looks through the phone’s camera, picks out what’s in the way and says which direction it’s in.",
       "My first version sent the pictures to Gemini. This one runs on the phone itself, so the pictures never leave it and it works without a connection."
+    ],
+    "links": [
+      {
+        "href": "https://lakshmikirancm.github.io/spatial-navigation/",
+        "label": "Try it"
+      },
+      {
+        "href": "https://github.com/lakshmikirancm/spatial-navigation",
+        "label": "Code on GitHub"
+      }
     ]
   },
   {
@@ -99,10 +109,12 @@ export const projects: Project[] = [
       "My master’s team project at UCD, built by six of us with mentors from Microsoft. Instead of filming students, it notes when someone leaves the page, pastes text or types out of rhythm. A professor looks at what happened and decides what it means.",
       "I wrote the sign-in and user roles, and five of the six signals behind the score. I also built the strict, standard and lenient settings, student groups, and the counters that keep the professor’s live view up to date."
     ],
-    "link": {
-      "href": "https://github.com/COMP47250-team-project/AEGIS",
-      "label": "AEGIS on GitHub"
-    }
+    "links": [
+      {
+        "href": "https://github.com/COMP47250-team-project/AEGIS",
+        "label": "AEGIS on GitHub"
+      }
+    ]
   },
   {
     "name": "Mental wellness monitoring",
@@ -128,6 +140,16 @@ export const projects: Project[] = [
     "text": [
       "A model that estimates risk from things a doctor already measures, such as age, cholesterol and blood pressure. It’s logistic regression, so you can look at each weight and see what pushed the answer up or down.",
       "On patients it hadn’t seen, it was right 78% of the time. It missed about one in four of the people who had heart disease."
+    ],
+    "links": [
+      {
+        "href": "https://lakshmikirancm.github.io/heart-disease/",
+        "label": "Try it"
+      },
+      {
+        "href": "https://github.com/lakshmikirancm/heart-disease",
+        "label": "Code on GitHub"
+      }
     ]
   }
 ];

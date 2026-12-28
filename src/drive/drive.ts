@@ -646,7 +646,6 @@ export function startDrive(): () => void {
     R(p, -190, 9, 190, '#5b6574');
     RR(p - 24, -230, 58, 50, 6, '#2459b8');
     tx('BUS', p + 5, -198, 20, '#fff', 800);
-    tag(p - 34, -240, 78, 244, 'Post, far right');
   }
   function chemist(x: number) {
     R(x, -268, 250, 268, '#e9e2d2');

@@ -265,6 +265,12 @@ canvas {
   gap: 1rem 3rem;
   margin-top: 1.6rem;
 }
+.go a {
+  display: inline-block;
+  margin-right: 1.4rem;
+  padding: 0.35rem 0;
+  font-weight: 600;
+}
 .pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
