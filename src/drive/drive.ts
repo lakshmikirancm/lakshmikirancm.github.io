@@ -1,85 +1,94 @@
-(() => {
-  let cv = document.getElementById('c'),
-    c = cv.getContext('2d'),
-    still = null;
+type Light = [number, number, number, number, string];
+type Still = { cam: number; base: number };
+type Four = [number, number, number, number];
+
+/** Draws the drive and the project pictures. Returns a function that stops it all. */
+export function startDrive(): () => void {
+  const stop = new AbortController();
+  const on = (type: string, fn: () => void, more: AddEventListenerOptions = {}) =>
+    window.addEventListener(type, fn, { signal: stop.signal, ...more });
+  let raf = 0;
+  let cv = document.getElementById('c') as HTMLCanvasElement,
+    c = cv.getContext('2d')!,
+    still: Still | null = null;
   // older phones can't draw rounded corners
   if (!c.roundRect)
     CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) {
       this.rect(x, y, w, h);
     };
-  const trip = document.getElementById('trip'),
+  const trip = document.getElementById('trip')!,
     calm = matchMedia('(prefers-reduced-motion:reduce)').matches,
     END = 11130;
-  let W,
-    H,
-    S,
+  let W = 0,
+    H = 0,
+    S = 1,
     cam = 0,
     x = 0,
     tgt = 0,
     T = 0,
-    lights = [],
+    lights: Light[] = [],
     hop = 0;
-  const mix = (a, b, t) => a + (b - a) * t,
-    cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)),
-    ss = (a, b, v) => {
+  const mix = (a: number, b: number, t: number) => a + (b - a) * t,
+    cl = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)),
+    ss = (a: number, b: number, v: number) => {
       v = cl((v - a) / (b - a));
       return v * v * (3 - 2 * v);
     };
-  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)),
-    blend = (a, b, t) => {
-      a = hex(a);
-      b = hex(b);
+  const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)),
+    blend = (from: string, to: string, t: number) => {
+      const a = hex(from),
+        b = hex(to);
       return `rgb(${a.map((v, i) => Math.round(mix(v, b[i], t)))})`;
     };
-  const F = (v) => (c.fillStyle = v),
-    R = (x, y, w, h, k) => {
+  const F = (v: string | CanvasGradient) => (c.fillStyle = v),
+    R = (x: number, y: number, w: number, h: number, k: string) => {
       F(k);
       c.fillRect(x, y, w, h);
     },
-    C = (x, y, r, k) => {
+    C = (x: number, y: number, r: number, k: string) => {
       F(k);
       c.beginPath();
       c.arc(x, y, r, 0, 7);
       c.fill();
     },
-    P = (k, ...p) => {
+    P = (k: string | CanvasGradient, ...p: number[]) => {
       F(k);
       c.beginPath();
       for (let i = 0; i < p.length; i += 2) i ? c.lineTo(p[i], p[i + 1]) : c.moveTo(p[0], p[1]);
       c.fill();
     },
-    RR = (x, y, w, h, r, k) => {
+    RR = (x: number, y: number, w: number, h: number, r: number, k: string) => {
       F(k);
       c.beginPath();
       c.roundRect(x, y, w, h, r);
       c.fill();
     },
-    L = (k, w, ...p) => {
+    L = (k: string, w: number, ...p: number[]) => {
       c.strokeStyle = k;
       c.lineWidth = w;
       c.beginPath();
       for (let i = 0; i < p.length; i += 2) i ? c.lineTo(p[i], p[i + 1]) : c.moveTo(p[0], p[1]);
       c.stroke();
     },
-    E = (x, y, a, b, k) => {
+    E = (x: number, y: number, a: number, b: number, k: string) => {
       F(k);
       c.beginPath();
       c.ellipse(x, y, a, b, 0, 0, 7);
       c.fill();
     };
-  const rnd = (n) => {
+  const rnd = (n: number) => {
     const v = Math.sin(n * 127.1) * 43758.5453;
     return v - Math.floor(v);
   };
-  const lit = (x, y, w, h, k = '#ffd98a') => lights.push([x, y, w, h, k]);
-  const tx = (s, x, y, z, k, w = 650, al = 'center') => {
+  const lit = (x: number, y: number, w: number, h: number, k = '#ffd98a') => lights.push([x, y, w, h, k]);
+  const tx = (s: string, x: number, y: number, z: number, k: string, w = 650, al: CanvasTextAlign = 'center') => {
     F(k);
     c.font = `${w} ${z}px O,sans-serif`;
     c.textAlign = al;
     c.fillText(s, x, y);
   };
   // sky by place
-  const SKY = [
+  const SKY: [number, string, string][] = [
     [0, '#ff9d5c', '#ffe2ae'],
     [1200, '#59bfe6', '#d9f3ec'],
     [2700, '#3fa9dd', '#d5f0f0'],
@@ -93,7 +102,7 @@
     [10100, '#1b2a5e', '#7a6fa8'],
     [11200, '#0c1535', '#34468a'],
   ];
-  const sky = (v) => {
+  const sky = (v: number) => {
     let i = 0;
     while (i < SKY.length - 2 && v > SKY[i + 1][0]) i++;
     const a = SKY[i],
@@ -104,14 +113,14 @@
   const SEA = 5150,
     LAND = 7150,
     BR = 8560;
-  const road = (v) => {
+  const road = (v: number) => {
     let y = 0;
     if (v > 4750 && v < 7450) y -= 250 * ss(4750, 5500, v) * (1 - ss(6700, 7450, v));
     if (v > BR && v < BR + 380) y -= 62 * Math.sin(((v - BR) / 380) * Math.PI);
     return y;
   };
   // trees
-  function palm(x, h, s = 1) {
+  function palm(x: number, h: number, s = 1) {
     c.strokeStyle = '#8a5a3c';
     c.lineWidth = 11 * s;
     c.beginPath();
@@ -134,7 +143,7 @@
     C(a - 6 * s, -h + 9 * s, 8 * s, '#c98a3a');
     C(a + 9 * s, -h + 11 * s, 8 * s, '#a96d2b');
   }
-  function tree(x, h, r, a, b, d) {
+  function tree(x: number, h: number, r: number, a: string, b: string, d?: string) {
     P('#6b4433', x - 7, 0, x - 4, -h, x + 4, -h, x + 8, 0);
     L('#6b4433', 5, x, -h * 0.7, x - r * 0.45, -h - r * 0.1);
     C(x, -h - r * 0.55, r, a);
@@ -146,7 +155,7 @@
       for (let i = 0; i < 16; i++)
         C(x + (rnd(i + x) - 0.5) * r * 2.4, -h - r * 0.4 + (rnd(i * 3 + x) - 0.5) * r * 1.5, 4.5, d);
   }
-  function lamp(x) {
+  function lamp(x: number) {
     R(x - 3, -175, 6, 175, '#22303c');
     P('#22303c', x - 11, -205, x + 11, -205, x + 7, -175, x - 7, -175);
     R(x - 6, -201, 12, 22, '#e8eef0');
@@ -154,8 +163,8 @@
     lights.push([x, -190, 46, 0, 'glow']);
   }
   // Bengaluru
-  function shops(x) {
-    const k = [
+  function shops(x: number) {
+    const k: [string, string, number, number][] = [
       ['#e8573f', '#fff1d6', 150, 170],
       ['#f2b632', '#17664a', 120, 225],
       ['#3b8fc2', '#fff', 165, 150],
@@ -183,7 +192,7 @@
       a += b + 6;
     });
   }
-  function kid(X, k, h, b, t) {
+  function kid(X: number, k: string, h: string, b: number, t: number) {
     C(X, -52 - b, 12, h);
     F('#1d1720');
     c.beginPath();
@@ -194,7 +203,7 @@
     R(X - 8, -12 - b, 6, 12 + b, '#2b2a35');
     R(X + 2, -12 - b, 6, 12 + b, '#2b2a35');
   }
-  function cane(x, n) {
+  function cane(x: number, n: number) {
     for (let i = 0; i < n; i++) {
       const X = x + i * 17 + rnd(i + x) * 9,
         h = 95 + rnd(i * 3 + x) * 60,
@@ -212,7 +221,7 @@
       }
     }
   }
-  function college(x) {
+  function college(x: number) {
     R(x, -215, 470, 215, '#f3dcb4');
     R(x + 440, -215, 30, 215, '#d9b983');
     R(x - 6, -226, 482, 13, '#c2563c');
@@ -266,15 +275,16 @@
     c.quadraticCurveTo(x + 560, -162 + f, x + 503, -150);
     c.fill();
     tx('Hacksprint 5.0', x + 571, -171 + f * 0.6, 17, '#1b2238', 750);
-    [
+    const kids: [string, string, number][] = [
       ['#2f6fb5', '#8a5434', 0],
       ['#e5483c', '#a4683f', 1],
       ['#17935a', '#6d3f27', 0],
       ['#7b4fa0', '#8a5434', 1],
       ['#f08a2c', '#a4683f', 0],
-    ].forEach(([k, h, t], i) => kid(x + 345 + i * 52, k, h, Math.abs(Math.sin(T * 2.6 + i * 1.4)) * 7, t));
+    ];
+    kids.forEach(([k, h, t], i) => kid(x + 345 + i * 52, k, h, Math.abs(Math.sin(T * 2.6 + i * 1.4)) * 7, t));
   }
-  function zakti(x) {
+  function zakti(x: number) {
     P('#0f5a5c', x + 290, -372, x + 338, -346, x + 338, 0, x + 290, 0);
     R(x, -372, 290, 372, '#17807f');
     for (let r = 0; r < 8; r++)
@@ -296,7 +306,7 @@
     R(x + 145, -62, 4, 62, '#a6e3d6');
     R(x + 96, -70, 102, 9, '#fff');
   }
-  function board(x) {
+  function board(x: number) {
     R(x + 50, -130, 13, 130, '#5a4a42');
     R(x + 290, -130, 13, 130, '#5a4a42');
     RR(x - 6, -298, 366, 176, 5, '#3a2f38');
@@ -313,8 +323,8 @@
     tx('since Sunday.', x + 36 + m, -185, 23, '#1b2238', 600, 'left');
     tx('A made-up example', x + 26, -148, 14, '#75636b', 500, 'left');
   }
-  let pen = { s: [2.2, 2.7, 0, 0], tr: [] };
-  const pf = ([a, b, u, v]) => {
+  let pen: { s: Four; tr: number[][] } = { s: [2.2, 2.7, 0, 0], tr: [] };
+  const pf = ([a, b, u, v]: Four): Four => {
     const G = 500,
       l = 62,
       d = a - b,
@@ -326,19 +336,19 @@
       (2 * Math.sin(d) * (2 * u * u * l + 2 * G * Math.cos(a) + v * v * l * Math.cos(d))) / m,
     ];
   };
-  const pstep = (h) => {
+  const pstep = (h: number) => {
     const s = pen.s,
-      k = (q, w) => s.map((e, i) => e + q[i] * w),
+      k = (q: Four, w: number) => s.map((e, i) => e + q[i] * w) as Four,
       a = pf(s),
       b = pf(k(a, h / 2)),
       d = pf(k(b, h / 2)),
       e = pf(k(d, h));
-    pen.s = s.map((v, i) => v + (h / 6) * (a[i] + 2 * b[i] + 2 * d[i] + e[i]));
+    pen.s = s.map((v, i) => v + (h / 6) * (a[i] + 2 * b[i] + 2 * d[i] + e[i])) as Four;
     const l = 62;
     pen.tr.push([l * Math.sin(pen.s[0]) + l * Math.sin(pen.s[1]), l * Math.cos(pen.s[0]) + l * Math.cos(pen.s[1])]);
     if (pen.tr.length > 90) pen.tr.shift();
   };
-  function iisc(x) {
+  function iisc(x: number) {
     const g = '#cfc4ae',
       d = '#a99c84';
     R(x, -175, 430, 175, g);
@@ -394,7 +404,7 @@
     C(e - 4, f - 4, 4, '#fff9');
   }
   // Dublin
-  function chimneys(x, b) {
+  function chimneys(x: number, b: number) {
     for (const X of [x, x + 70]) {
       for (let i = 0; i < 9; i++) {
         const w = 30 - i * 1.1;
@@ -408,7 +418,7 @@
       c.globalAlpha = 1;
     }
   }
-  function ucd(x) {
+  function ucd(x: number) {
     R(x - 150, -196, 326, 196, '#d9d5ca');
     R(x + 150, -196, 26, 196, '#b9b5aa');
     R(x - 156, -204, 338, 11, '#f0ede4');
@@ -464,7 +474,7 @@
     if (t > 0.45) tx('Left the page', x + 496, -90, 12.5, '#1b2238', 650);
     if (t > 0.8) tx('Pasted', x + 577, -90, 12.5, '#b8420f', 650);
   }
-  function bridge(x) {
+  function bridge(x: number) {
     R(x - 10, -4, 400, 500, '#2c5a70');
     for (let i = 0; i < 7; i++) R(x + 10 + ((i * 71 + T * 9) % 340), 22 + (i % 3) * 14, 44, 3, '#7fb0c0');
     c.strokeStyle = '#f4f6f2';
@@ -504,7 +514,7 @@
       lights.push([X, Y - 78, 46, 0, 'glow']);
     }
   }
-  function houses(x) {
+  function houses(x: number) {
     const D = ['#d9412f', '#f2b632', '#1f6f8f', '#2c8a57', '#7b3f8c'],
       B = ['#a4513f', '#b8634b', '#93483a', '#ad5a45', '#9c4d3d'];
     for (let i = 0; i < 5; i++) {
@@ -563,7 +573,7 @@
       R(Z - 10, -6, 64, 6, '#d6cdbd');
     }
   }
-  function microsoft(x) {
+  function microsoft(x: number) {
     P('#4d5a66', x + 262, -234, x + 304, -214, x + 304, 0, x + 262, 0);
     R(x, -234, 262, 234, '#e4e9ec');
     for (let q = 0; q < 4; q++) {
@@ -591,14 +601,14 @@
     tx(a, x + 54, -181, 17, '#1b2238', 600, 'left');
   }
   // what the navigation app sees
-  function tag(x, y, w, h, t) {
+  function tag(x: number, y: number, w: number, h: number, t: string) {
     L('#ff8a4c', 4, x, y, x + w, y, x + w, y + h, x, y + h, x, y - 2);
     c.font = '650 17px O';
     const m = c.measureText(t).width;
     R(x - 2, y - 29, m + 20, 29, '#ff8a4c');
     tx(t, x + 8, y - 9, 17, '#1b2238', 650, 'left');
   }
-  function street(x) {
+  function street(x: number) {
     const w = Math.sin(T * 2.2),
       wx = x + Math.sin(T * 0.35) * 14;
     C(wx + 30, -128, 15, '#e2b08d');
@@ -636,7 +646,7 @@
     tx('BUS', p + 5, -198, 20, '#fff', 800);
     tag(p - 34, -240, 78, 244, 'Post, far right');
   }
-  function chemist(x) {
+  function chemist(x: number) {
     R(x, -268, 250, 268, '#e9e2d2');
     R(x + 232, -268, 18, 268, '#0002');
     R(x - 4, -278, 258, 12, '#cfc5b0');
@@ -676,7 +686,7 @@
     R(x + 244, -196, 54, 18, g);
     R(x + 250, -190, 12, 5, '#1b2238');
   }
-  function next(x) {
+  function next(x: number) {
     R(x, -250, 11, 250, '#c3ccd6');
     RR(x - 14, -268, 214, 62, 7, '#ffd23e');
     tx('Next stop', x + 93, -229, 30, '#1b2238', 750);
@@ -799,7 +809,7 @@
     }
     c.restore();
   }
-  const bg = (par, fn) => {
+  const bg = (par: number, fn: (o: number) => void) => {
     c.save();
     c.translate(-cam * par, 0);
     fn(cam * par);
@@ -836,7 +846,7 @@
       C(view * 0.72, sy, 92, '#fff');
       c.globalAlpha = 1;
     }
-    bg(0.12, (o) => {
+    bg(0.12, (o: number) => {
       for (let i = 0; i < 14; i++) {
         const X = i * 330 + rnd(i) * 160 + T * 4,
           Y = -470 - rnd(i + 3) * 120;
@@ -859,7 +869,7 @@
       d2 = ss(6400, 7200, x);
     if (d1 < 1) {
       c.globalAlpha = 1 - d1;
-      bg(0.3, (o) => {
+      bg(0.3, (o: number) => {
         const k = blend(x < 900 ? '#e98b5f' : '#86c4d2', '#d9725a', ss(3900, 4700, x)),
           k2 = blend(x < 900 ? '#f2a878' : '#a5d6dc', '#ee9070', ss(3900, 4700, x));
         P(k2, -700, 0, -500, -70, -380, -52, -190, -128, -20, -66, 150, -104, 330, -40, 460, 0);
@@ -877,7 +887,7 @@
       c.globalAlpha = d2;
       c.save();
       c.translate((1 - d2) * 200 + 210, 0);
-      bg(0.3, (o) => {
+      bg(0.3, (o: number) => {
         const a = blend('#8da3ad', '#24346c', N),
           b = blend('#a4b6bc', '#2f4182', N);
         P(b, 1500, 0, 1760, -120, 1900, -96, 2080, -210, 2150, -176, 2330, -90, 2600, -150, 2900, -70, 3300, 0);
@@ -894,7 +904,7 @@
     }
     c.save();
     c.translate(-cam, 0);
-    const see = (a, b) => b > cam - 60 && a < cam + view + 60;
+    const see = (a: number, b: number) => b > cam - 60 && a < cam + view + 60;
     // sea
     if (see(SEA - 200, LAND + 200)) {
       const sg = c.createLinearGradient(0, -40, 0, 200);
@@ -932,7 +942,7 @@
         (chimneys(7030, 8), P('#7d8f86', 6940, 10, 6970, -4, LAND + 40, -4, LAND + 40, 40, 6240, 40));
     }
     // ground
-    const land = (a, b, g1, g2, rd) => {
+    const land = (a: number, b: number, g1: string, g2: string, rd: string) => {
       const l = Math.max(a, cam - 60),
         r = Math.min(b, cam + view + 60);
       if (r <= l) return;
@@ -949,7 +959,7 @@
       I2 = '#7ba678',
       J1 = '#3f6b52',
       J2 = '#527f62';
-    const mid = [
+    const mid: [number, () => void, number, number][] = [
       [0, () => cane(-620, 28), -640, -120],
       [
         0,
@@ -1086,7 +1096,7 @@
     c.rect(-60, -650, BR - 10 - cam + 60, 1400);
     c.rect(BR + 390 - cam, -650, 20000, 1400);
     c.clip();
-    bg(1.3, (o) => {
+    bg(1.3, (o: number) => {
       for (let i = 0; i < 56; i++) {
         const X = i * 290 + rnd(i) * 120;
         if (X < o - 90 || X > o + view + 90) continue;
@@ -1114,8 +1124,8 @@
       c.globalAlpha = 1;
     }
   }
-  const cards = [...document.querySelectorAll('.card')];
-  let shown = cards[0];
+  const cards = [...document.querySelectorAll<HTMLElement>('.card')];
+  let shown: HTMLElement | null = cards[0];
   const pos = () => {
     const m = trip.offsetHeight - H;
     tgt = cl(scrollY / m) * END;
@@ -1128,13 +1138,13 @@
     if (top === strip) return;
     strip = top;
     root.style.background = top;
-    document.querySelector('meta[name=theme-color]').content = top;
+    document.querySelector<HTMLMetaElement>('meta[name=theme-color]')?.setAttribute('content', top);
     const N = ss(9500, 10250, x),
       g = x < SEA ? '#b9713f' : x < LAND ? '#3c6172' : x < BR - 60 ? '#56785c' : x < BR + 380 ? '#2c5a70' : '#4c5a68';
     trip.style.background = blend(g, '#0a1240', N * 0.46);
   };
   const card = () => {
-    const n = cards.find((k) => Math.abs(x - k.dataset.x) < k.dataset.r) || null;
+    const n = cards.find((k) => Math.abs(x - Number(k.dataset.x)) < Number(k.dataset.r)) || null;
     if (n !== shown) {
       shown?.classList.remove('on');
       n?.classList.add('on');
@@ -1154,16 +1164,17 @@
     frame = 0,
     vis = true,
     near = true;
-  new IntersectionObserver((e) => {
+  const watching = new IntersectionObserver((e) => {
     near = e[0].isIntersecting;
     if (near) {
       x = tgt;
       card();
     }
     edges();
-  }).observe(cv);
-  function loop(n) {
-    requestAnimationFrame(loop);
+  });
+  watching.observe(cv);
+  function loop(n: number) {
+    raf = requestAnimationFrame(loop);
     const dt = Math.min((n - last) / 1000, 0.05);
     last = n;
     if (!vis || !near) return;
@@ -1178,15 +1189,16 @@
     draw();
   }
   for (let i = 0; i < 260; i++) pstep(1 / 90);
-  addEventListener('scroll', pos, { passive: true });
-  addEventListener('resize', () => {
+  on('scroll', pos, { passive: true });
+  on('resize', () => {
     if (cv.clientWidth !== W || cv.clientHeight !== H) size();
     pos();
   });
-  cv.onclick = () => {
+  const road0 = cv;
+  road0.onclick = () => {
     hop = 42;
   };
-  document.addEventListener('visibilitychange', () => (vis = !document.hidden));
+  document.addEventListener('visibilitychange', () => (vis = !document.hidden), { signal: stop.signal });
   size();
   pos();
   x = tgt;
@@ -1194,34 +1206,34 @@
   draw();
   edges();
   document.fonts.ready.then(draw);
-  requestAnimationFrame(loop);
+  raf = requestAnimationFrame(loop);
   // the still pictures next to each project: the same street, drawn once
-  const picture = (el) => {
-    const keep = [cv, c, W, H, S, x, T],
+  const picture = (el: HTMLCanvasElement) => {
+    const keep = [cv, c, W, H, S, x, T] as const,
       b = el.dataset,
       d = Math.min(devicePixelRatio || 1, 2);
     cv = el;
-    c = el.getContext('2d');
+    c = el.getContext('2d')!;
     W = el.clientWidth;
     H = el.clientHeight;
-    S = H / b.tall;
+    S = H / Number(b.tall);
     el.width = W * d;
     el.height = H * d;
-    x = +b.at;
+    x = Number(b.at);
     T = 5.9;
     const w = W / S;
-    still = { cam: (w < 700 && b.close ? +b.close : +b.mid) - w / 2, base: b.tall - 52 };
+    still = { cam: Number(w < 700 && b.close ? b.close : b.mid) - w / 2, base: Number(b.tall) - 52 };
     draw();
     still = null;
     [cv, c, W, H, S, x, T] = keep;
   };
-  const pictures = [...document.querySelectorAll('canvas[data-at]')],
+  const pictures = [...document.querySelectorAll<HTMLCanvasElement>('canvas[data-at]')],
     seen = new IntersectionObserver(
       (es) =>
         es.forEach((e) => {
           if (e.isIntersecting) {
             seen.unobserve(e.target);
-            picture(e.target);
+            picture(e.target as HTMLCanvasElement);
           }
         }),
       { rootMargin: '600px' },
@@ -1233,10 +1245,17 @@
     });
   document.fonts.load('600 20px O').then(watch, watch);
   let wide = innerWidth;
-  addEventListener('resize', () => {
+  on('resize', () => {
     if (innerWidth !== wide) {
       wide = innerWidth;
       watch();
     }
   });
-})();
+  return () => {
+    stop.abort();
+    cancelAnimationFrame(raf);
+    watching.disconnect();
+    seen.disconnect();
+    road0.onclick = null;
+  };
+}

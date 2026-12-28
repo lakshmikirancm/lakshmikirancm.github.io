@@ -1,11 +1,15 @@
 # lakshmikirancm.github.io
 
-My portfolio site. It opens with a drive from Mandya to Dublin that moves as you scroll. The road is drawn on a plain canvas, without any libraries or image files.
+My portfolio, built with Next.js, React and TypeScript.
 
-There is nothing to install or build. Open `site/index.html` in a browser.
+- `src/content.ts` has the words
+- `src/drive/drive.ts` draws the drive on a canvas
+- `src/components` has the parts of the page
 
-- `site/index.html`: all the text
-- `site/drive.js`: the road, the buildings and the project pictures
-- `site/site.css`: the layout
+```
+npm install
+npm run dev
+npm run build
+```
 
-Pushing to `main` publishes it. The typeface is Onest, and its licence is in `site/fonts`.
+`npm run build` writes plain files to `out/`, ready for GitHub Pages.
