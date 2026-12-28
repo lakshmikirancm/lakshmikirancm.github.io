@@ -2,6 +2,9 @@ type Light = [number, number, number, number, string];
 type Still = { cam: number; base: number };
 type Four = [number, number, number, number];
 
+// how long the road is, up to the last stop
+export const END = 11130;
+
 /** Draws the drive and the project pictures. Returns a function that stops it all. */
 export function startDrive(): () => void {
   const stop = new AbortController();
@@ -17,8 +20,7 @@ export function startDrive(): () => void {
       this.rect(x, y, w, h);
     };
   const trip = document.getElementById('trip')!,
-    calm = matchMedia('(prefers-reduced-motion:reduce)').matches,
-    END = 11130;
+    calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   let W = 0,
     H = 0,
     S = 1,

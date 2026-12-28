@@ -1,4 +1,5 @@
 import { Drive } from './Drive';
+import { SetOff } from './SetOff';
 import { email, github, linkedin, resume, stops } from '@/content';
 
 export function Trip() {
@@ -13,7 +14,8 @@ export function Trip() {
         </nav>
         <section className="card big on" data-x={0} data-r={480}>
           <h1>I'm Lakshmi. I work with data and build software.</h1>
-          <p>I studied in Mandya, worked in Bengaluru and moved to Dublin. Scroll to drive the whole way.</p>
+          <p>I studied in Mandya, worked in Bengaluru and moved to Dublin.</p>
+          <SetOff />
         </section>
         {stops.map((stop) => (
           <section className="card" key={stop.at} data-x={stop.at} data-r={stop.reach}>
